@@ -145,6 +145,25 @@ EOF
 
     log_success "Git signing key configured"
 
+    # Vault entries can pile up across machines, so it's easy to pick a key
+    # here that this Mac's 1Password SSH agent doesn't actually have — that
+    # would silently break commit signing until someone notices. Compare
+    # fingerprints against what the agent exposes and warn if they diverge.
+    local op_agent_sock="$HOME/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
+    local chosen_fp
+    chosen_fp=$(ssh-keygen -lf <(echo "$public_key") 2>/dev/null | awk '{print $2}')
+
+    if [[ -n "$chosen_fp" && -S "$op_agent_sock" ]]; then
+        local agent_fps
+        agent_fps=$(SSH_AUTH_SOCK="$op_agent_sock" ssh-add -L 2>/dev/null | while read -r k; do ssh-keygen -lf <(echo "$k") 2>/dev/null | awk '{print $2}'; done)
+
+        if grep -qx "$chosen_fp" <<<"$agent_fps"; then
+            log_success "Key confirmed in 1Password SSH agent"
+        else
+            log_warn "This key isn't exposed by the 1Password SSH agent on this Mac — commit signing will fail until its 'SSH Agent' toggle is enabled in 1Password"
+        fi
+    fi
+
     # ==============================================================================
     # SSH CONFIGURATION
     # ==============================================================================
