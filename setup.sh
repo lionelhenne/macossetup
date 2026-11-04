@@ -221,6 +221,46 @@ install_essentials() {
     log_success "Core packages installed"
 }
 
+configure_terminal() {
+    log_header "Terminal"
+
+    local theme_path="${REPO_DIR}/assets/Catppuccin Vibrato.terminal"
+    if [[ ! -f "$theme_path" ]]; then
+        log_warn "Terminal theme not found at ${theme_path}"
+        return 0
+    fi
+
+    log_info "Configuring Terminal.app with Catppuccin Vibrato theme..."
+    if python3 - <<EOF "$theme_path" "Catppuccin Vibrato"
+import sys, plistlib, subprocess
+
+theme_path = sys.argv[1]
+theme_name = sys.argv[2]
+
+with open(theme_path, 'rb') as f:
+    theme_plist = plistlib.load(f)
+
+theme_plist['name'] = theme_name
+
+res = subprocess.run(['defaults', 'export', 'com.apple.Terminal', '-'], capture_output=True)
+pl = plistlib.loads(res.stdout) if res.returncode == 0 else {}
+
+if 'Window Settings' not in pl:
+    pl['Window Settings'] = {}
+
+pl['Window Settings'][theme_name] = theme_plist
+pl['Default Window Settings'] = theme_name
+pl['Startup Window Settings'] = theme_name
+
+subprocess.run(['defaults', 'import', 'com.apple.Terminal', '-'], input=plistlib.dumps(pl), check=True)
+EOF
+    then
+        log_success "Terminal.app theme configured"
+    else
+        log_warn "Failed to configure Terminal.app theme"
+    fi
+}
+
 clone_dotfiles() {
     log_header "Dotfiles"
     local dotfiles_dir="$HOME/.dotfiles"
@@ -270,6 +310,7 @@ main() {
     clone_or_update_repo
     clone_dotfiles
     install_essentials
+    configure_terminal
 
     echo
     log_success "Bootstrap completed successfully!"

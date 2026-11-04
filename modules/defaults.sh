@@ -139,6 +139,40 @@ run() {
     # Cmd+Ctrl+Shift+4: copy selected area to the clipboard
     defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add 31 '<dict><key>enabled</key><false/><key>value</key><dict><key>parameters</key><array><integer>52</integer><integer>21</integer><integer>1441792</integer></array><key>type</key><string>standard</string></dict></dict>'
 
+    # Terminal.app: import Catppuccin Vibrato theme and set as default
+    local terminal_theme="${SCRIPT_DIR}/assets/Catppuccin Vibrato.terminal"
+    if [[ -f "$terminal_theme" ]]; then
+        log_info "Configuring Terminal.app theme..."
+        if python3 - <<EOF "$terminal_theme" "Catppuccin Vibrato"
+import sys, plistlib, subprocess
+
+theme_path = sys.argv[1]
+theme_name = sys.argv[2]
+
+with open(theme_path, 'rb') as f:
+    theme_plist = plistlib.load(f)
+
+theme_plist['name'] = theme_name
+
+res = subprocess.run(['defaults', 'export', 'com.apple.Terminal', '-'], capture_output=True)
+pl = plistlib.loads(res.stdout) if res.returncode == 0 else {}
+
+if 'Window Settings' not in pl:
+    pl['Window Settings'] = {}
+
+pl['Window Settings'][theme_name] = theme_plist
+pl['Default Window Settings'] = theme_name
+pl['Startup Window Settings'] = theme_name
+
+subprocess.run(['defaults', 'import', 'com.apple.Terminal', '-'], input=plistlib.dumps(pl), check=True)
+EOF
+        then
+            log_success "Terminal.app theme set to Catppuccin Vibrato"
+        else
+            log_warn "Failed to configure Terminal.app theme"
+        fi
+    fi
+
     log_success "Defaults applied"
     log_warn "Some changes require a restart (Finder, Dock, or logout) to take effect"
 }

@@ -78,17 +78,17 @@ run() {
         log_success "Sites directory parked"
     fi
 
-    # Install PHP Monitor via Homebrew Cask
-    if brew list --cask phpmon &>/dev/null || [ -d "/Applications/PHP Monitor.app" ]; then
-        log_warn "PHP Monitor already installed"
-    else
-        log_info "Installing PHP Monitor via Homebrew..."
-        if brew tap nicoverbruggen/cask && brew install --cask nicoverbruggen/cask/phpmon; then
-            log_success "PHP Monitor installed via Cask"
-        else
-            log_error "Failed to install PHP Monitor"
-        fi
-    fi
+    # Install PHP Monitor via Homebrew Cask (managed via inventory/Brewfile.casks)
+    # if brew list --cask phpmon &>/dev/null || [ -d "/Applications/PHP Monitor.app" ]; then
+    #     log_warn "PHP Monitor already installed"
+    # else
+    #     log_info "Installing PHP Monitor via Homebrew..."
+    #     if brew tap nicoverbruggen/cask && brew install --cask nicoverbruggen/cask/phpmon; then
+    #         log_success "PHP Monitor installed via Cask"
+    #     else
+    #         log_error "Failed to install PHP Monitor"
+    #     fi
+    # fi
 
     if [ -d "/Applications/PHP Monitor.app" ]; then
         log_info "Launching PHP Monitor..."
